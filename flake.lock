@@ -1,0 +1,29 @@
+{
+  "nodes": {
+    "nixpkgs-lib": {
+      "locked": {
+        "dir": "lib",
+        "lastModified": 1792625929,
+        "narHash": "sha256-rLKi9axbY1Pm1kEXsFtrlFxXQvUZCxK3fWJLr2Qm9DQ=",
+        "owner": "Malix-Labs",
+        "repo": "nixpkgs",
+        "rev": "67f1b1df5fe0572583961bacbab8e26dbd5420a0",
+        "type": "github"
+      },
+      "original": {
+        "dir": "lib",
+        "owner": "Malix-Labs",
+        "ref": "lib-systems-x86_64-microarch",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
