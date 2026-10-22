@@ -1,13 +1,4 @@
-{
-  lib ?
-    (import (
-      builtins.fetchGit {
-        url = "https://github.com/Malix-Labs/nixpkgs.git";
-        ref = "lib-systems-x86_64-microarch";
-      }
-      + "/lib"
-    )).lib,
-}:
+{ lib }:
 let
   inherit (lib.systems) doubles flakeExposed parse;
 
