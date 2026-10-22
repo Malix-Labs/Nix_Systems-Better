@@ -7,7 +7,36 @@
 
   outputs =
     { self, nixpkgs-lib }:
-    import ./default.nix {
-      inherit (nixpkgs-lib) lib;
+    let
+      catalog = import ./default.nix {
+        inherit (nixpkgs-lib) lib;
+      };
+    in
+    catalog
+    // {
+      flakeModule = self.flakeModules.default;
+      flakeModules = {
+        default = {
+          systems = catalog.default;
+        };
+        tier1 = {
+          systems = catalog.tier1;
+        };
+        tier2 = {
+          systems = catalog.tier2;
+        };
+        tier3 = {
+          systems = catalog.tier3;
+        };
+        linux = {
+          systems = catalog.native.linux;
+        };
+        darwin = {
+          systems = catalog.native.darwin;
+        };
+        microarch = {
+          systems = catalog.microarch.x86_64;
+        };
+      };
     };
 }
