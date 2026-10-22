@@ -39,28 +39,56 @@ let
 
   # Drop-in default (Tier 1 + Darwin):
   defaultSystems = lib.unique (tier1 ++ nativeDarwin);
-in
-{
-  # Drop-in compatibility with github:nix-systems/default:
-  systems = defaultSystems;
-  default = defaultSystems;
 
-  # Platform support tiers (RFC 46):
-  inherit tier1 tier2 tier3;
+  self = {
+    # Drop-in compatibility with github:nix-systems/default:
+    systems = defaultSystems;
+    default = defaultSystems;
 
-  # Native platform sets (stdenv native compilation supported):
-  native = {
-    linux = nativeLinux;
-    darwin = nativeDarwin;
-    bsd = nativeBsd;
-    all = flakeExposed;
+    # Platform support tiers (RFC 46):
+    inherit tier1 tier2 tier3;
+
+    # Native platform sets (stdenv native compilation supported):
+    native = {
+      linux = nativeLinux;
+      darwin = nativeDarwin;
+      bsd = nativeBsd;
+      all = flakeExposed;
+    };
+
+    # Microarchitectures:
+    microarch = {
+      x86_64 = microarchLinux;
+    }
+    // lib.genAttrs (map (v: lib.removePrefix "x86_64-" v) microarchVersions) (v: [
+      "x86_64-${v}-${linuxKernel}"
+    ]);
+
+    # Flake-parts modules:
+    flakeModule = self.flakeModules.default;
+    flakeModules = {
+      default = {
+        systems = defaultSystems;
+      };
+      tier1 = {
+        systems = tier1;
+      };
+      tier2 = {
+        systems = tier2;
+      };
+      tier3 = {
+        systems = tier3;
+      };
+      linux = {
+        systems = nativeLinux;
+      };
+      darwin = {
+        systems = nativeDarwin;
+      };
+      microarch = {
+        systems = microarchLinux;
+      };
+    };
   };
-
-  # Microarchitectures:
-  microarch = {
-    x86_64 = microarchLinux;
-  }
-  // lib.genAttrs (map (v: lib.removePrefix "x86_64-" v) microarchVersions) (v: [
-    "x86_64-${v}-${linuxKernel}"
-  ]);
-}
+in
+self
