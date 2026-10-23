@@ -1,0 +1,4 @@
+# Flake locks inside subdirectories (dynamic relative resolution to root)
+systems/**/flake.lock
+result
+result-*

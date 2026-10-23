@@ -8,12 +8,12 @@
   outputs =
     { self, nixpkgs-lib }:
     let
-      catalog = import ./default.nix {
-        inherit (nixpkgs-lib) lib;
-      };
+      inherit (nixpkgs-lib) lib;
+      catalog = import ./default.nix { inherit lib; };
     in
     catalog
     // {
+      inherit lib;
       flakeModule = self.flakeModules.default;
       flakeModules = {
         default = {
