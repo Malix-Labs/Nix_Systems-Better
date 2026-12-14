@@ -1,143 +1,98 @@
-# [@Malix-Labs](https://github.com/Malix-Labs) Own [Repository Template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
+# Nix: Systems Better
 
-After creating a repository from the [@Malix-Labs](https://github.com/Malix-Labs) [repository template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template), this file is to be cleared.
-It is accessible online at <https://github.com/Malix-Labs/Template#readme>
+Externally extensible flake systems for microarchitecture levels and tiered platforms.
 
-## Usage
-
-1. [ ] [Create a repository from this template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template#creating-a-repository-from-a-template)
-2. [ ] Search "`github.com/Malix-Labs/<REPOSITORY>`" and replace all "`<REPOSITORY>`" by the Repository name
-3. [ ] Apply [GitHub settings & rulesets](https://github.com/Malix-Labs/Template-Infra) (either via Terranix + OpenTofu or `nix run github:Malix-Labs/Template-Infra -- Malix-Labs/<REPOSITORY>`)
-
-Companion repositories:
-
-- [Malix-Labs/Template-Nix](https://github.com/Malix-Labs/Template-Nix): reusable `flake-parts` formatting, linting, and devShell defaults
-- [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra): reusable Terranix + OpenTofu modules and single-repo bootstrapper for GitHub settings and rulesets
-- [Malix-Labs/remplate](https://github.com/Malix-Labs/remplate): single-root Git template syncing CLI & reusable GitHub Workflow
+An implementation of [nix-systems/nix-systems#16](https://github.com/nix-systems/nix-systems/issues/16) for [nix-systems](https://github.com/nix-systems) providing 100% ecosystem compatibility with zero hardcoding.
 
 ## Features
 
-### Branching
+- **Zero Hardcoding**: Dynamically derived from `lib.systems.flakeExposed`, `lib.systems.doubles`, and `lib.systems.parse`.
+- **Microarchitecture Levels**: First-class support for `x86_64-v1`, `v2`, `v3`, and `v4`.
+- **Ecosystem Compatibility**: Drop-in compatible with standard `nix-systems` consumer conventions (`systems.systems`, `default`, `flake-utils`, and `flake-parts`).
+- **Bottom-Up Architecture**: Every directory under `systems/` is both a pure Nix expression (`default.nix`) and a standalone flake (`flake.nix`).
 
-Inspired by [Trunk-Based Development](https://trunkbaseddevelopment.com/) / [GitHub Flow](https://docs.github.com/get-started/using-github/github-flow)
+## Usage
 
-- **Default (`main`/`master`)**: the single source of truth, fully protected
-- **Issues (`issue/*`)**: short-lived branches for individual issues
-- **Archives (`archive/**/*`)**: branches for archival purposes
-- **Releases (`release/*`)**: branches for preparing a release
-	- **Releases' Issues (`release/*/issue/*`)**: issue work scoped under a specific release
-	- **Releases' Archives (`release/*/archive/**/*`)**: archival work scoped under a specific release
+### As a flake input override
 
-### Tags
+Override `inputs.systems.url` with any sub-directory using `?dir=systems/...`:
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
+```nix
+# Use x86-64 microarchitecture v3
+inputs.systems.url = "github:Malix-Labs/nix_systems-better?dir=systems/microarch/v3";
 
-Using [Semantic Versioning (SemVer)](https://semver.org/) _(current: [v2](https://semver.org/spec/v2.0.0.html))_
+# Or Tier 1 platforms
+inputs.systems.url = "github:Malix-Labs/nix_systems-better?dir=systems/tier/1";
 
-Each push to the default branch should be tagged with a SemVer Tag
+# Or native Linux platforms
+inputs.systems.url = "github:Malix-Labs/nix_systems-better?dir=systems/native/linux";
 
-Non-SemVer Tags are not encouraged (at least not for long-lived purposes) but allowed
+# Or single platforms (drop-in replacement for nix-systems/x86_64-linux)
+inputs.systems.url = "github:Malix-Labs/nix_systems-better?dir=systems/x86_64-linux";
+```
 
-### GitHub Releases
+### With `flake-parts`
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
+`nix_systems-better` provides first-class `flakeModules`:
 
-Each SemVer Tag pushed to the default branch is meant to be released
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    systems.url = "github:Malix-Labs/nix_systems-better";
+  };
 
-### Deployments
+  outputs = inputs@{ flake-parts, systems, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [
+        # Choose any provided module: default, tier1, tier2, tier3, linux, darwin, microarch
+        systems.flakeModules.microarch
+      ];
+      perSystem = { config, self', inputs', pkgs, system, ... }: {
+        # Evaluates across: [ "x86_64-v1-linux" "x86_64-v2-linux" "x86_64-v3-linux" "x86_64-v4-linux" ]
+      };
+    };
+}
+```
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
+### Without flakes
 
-Each GitHub Release is meant to be deployed
+Import `default.nix` with `{ lib }` from your `nixpkgs`:
 
-Deployments are meant to be executed from a pipeline (preferably GitHub Workflow) triggered by the GitHub Deployments
+```nix
+let
+  systemsBetter = import nix_systems-better { inherit (pkgs) lib; };
+in
+systemsBetter.microarch.v3
+# => [ "x86_64-v3-linux" ]
+```
 
-### [Rulesets](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)
+## Directory Hierarchy & Available Paths
 
-Managed declaratively via [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra):
+| Path | Systems Exposed | Description |
+| :--- | :--- | :--- |
+| `systems/default` | `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | Drop-in for `nix-systems/default` |
+| `systems/default-linux` | `x86_64-linux`, `aarch64-linux` | Drop-in for `nix-systems/default-linux` |
+| `systems/default-darwin` | `aarch64-darwin`, `x86_64-darwin` | Drop-in for `nix-systems/default-darwin` |
+| `systems/empty` | `[ ]` | Drop-in for `nix-systems/empty` |
+| `systems/tier/1` | `x86_64-linux`, `aarch64-linux` | RFC 46 Tier 1 |
+| `systems/tier/2` | `i686-linux`, `aarch64-darwin` | RFC 46 Tier 2 |
+| `systems/tier/3` | `armv6l-linux`, `armv7l-linux`, `powerpc64le-linux`, `riscv64-linux`, `x86_64-freebsd` | RFC 46 Tier 3 |
+| `systems/native/linux` | All `flakeExposed` Linux systems | Native Linux build hosts |
+| `systems/native/darwin` | All `flakeExposed` Darwin systems | Native macOS build hosts |
+| `systems/native/bsd` | All `flakeExposed` BSD systems | Native BSD build hosts |
+| `systems/microarch/v1` | `x86_64-v1-linux` | Baseline x86-64 |
+| `systems/microarch/v2` | `x86_64-v2-linux` | Nehalem / Jaguar+ |
+| `systems/microarch/v3` | `x86_64-v3-linux` | Haswell / Excavator+ (AVX2/FMA) |
+| `systems/microarch/v4` | `x86_64-v4-linux` | Skylake-X / Zen 4+ (AVX-512) |
+| `systems/microarch/x86_64` | `v1` .. `v4` | All x86-64 microarchitectures |
+| `systems/x86_64-linux` | `x86_64-linux` | Single platform |
+| `systems/aarch64-linux` | `aarch64-linux` | Single platform |
+| `systems/aarch64-darwin` | `aarch64-darwin` | Single platform |
+| `systems/x86_64-darwin` | `x86_64-darwin` | Single platform |
+| `systems/riscv64-linux` | `riscv64-linux` | Single platform |
 
-| Type | Name | Status | Bypass | Targets | Rules |
-| --- | --- | --- | --- | --- | --- |
-| Branch | Archives | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ `archive/**/*`</li><li>+ `release/*/archive/**/*`</li></ul> | <ul><li>Restrict updates</li><li>Restrict deletions</li><li>Block force pushes</li></ul> |
-| Branch | Issues | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ `issue/*`</li><li>+ `release/*/issue/*`</li></ul> | <ul><li>Restrict creations</li><li>Restrict deletions</li><li>Block force pushes</li></ul> |
-| Branch | Production - Constructive | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Allow for pull requests only</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul> | <ul><li>Restrict creations</li><li>Require signed commits</li><li>Require a pull request before merging<ul><li>Required approvals: 0</li><li>Dismiss stale pull request approvals when new commits are pushed</li><li>Require review from Code Owners</li><li>Require approval of the most recent reviewable push</li><li>Require conversation resolution before merging</li></ul></li><li>Require code scanning results<ul><li>CodeQL - High or higher - Errors</li></ul></li></ul> |
-| Branch | Production - Destructive | Active | <ul><li>Repository admin _(Role)_ - Always allow</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul> | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul> |
-| Tag | Semantic Versioning - Constructive | Active | <ul><li>Repository admin _(Role)_</li><li>Maintainer _(Role)_</li><li>Dependabot _(App • github)_ _(opt-in)_</li></ul> | <ul><li>+ `v[0-9]*`</li></ul> | <ul><li>Restrict creations</li><li>Restrict updates</li><li>Require signatures</li></ul> |
-| Tag | Semantic Versioning - Destructive | Active | <ul><li>Repository admin _(Role)_</li></ul> | <ul><li>+ `v[0-9]*`</li></ul> | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul> |
+## License
 
-### [GitHub Issue Types](https://docs.github.com/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization)
-
-Configured at the account/organization level:
-
-| Name | Description | Color |
-| --- | --- | --- |
-| Bug | Undesirable Behavior | Orange |
-| Feature | New Functionality | Green |
-| Update | | Yellow |
-| Enhancement | Work on Existing Functionality | Blue |
-| Deprecation | | Red |
-
-### GitHub Issue Fields
-
-Configured at the account/organization level (Public, Single Select, pinned to all issue types):
-
-| Field | Options |
-| --- | --- |
-| Effort | Extreme, Hard, Medium, Easy, Trivial |
-| Priority | Urgent, High, Medium, Low, Minor |
-
-### [GitHub Milestones](https://docs.github.com/issues/using-labels-and-milestones-to-track-work/creating-and-editing-milestones-for-issues-and-pull-requests)
-
-- "v1.0.0"
-
-### [GitHub Issue and Pull Request Template](https://docs.github.com/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates)
-
-### [GitHub Project Template](https://docs.github.com/issues/planning-and-tracking-with-projects/managing-your-project/managing-project-templates-in-your-organization#copying-a-project-as-a-template)
-
-The best starting [GitHub project template](https://docs.github.com/issues/planning-and-tracking-with-projects/managing-your-project/managing-project-templates-in-your-organization#copying-a-project-as-a-template) for any project scale
-
-### [GitHub Discussions Sections & Categories](https://docs.github.com/discussions/managing-discussions-for-your-community/managing-categories-for-discussions)
-
-#### Sections
-
-| Name | Emoji | Categories |
-| --- | --- | --- |
-| Development | 🧑‍💻 | None |
-| Usage | ✔️ | None |
-
-#### Categories
-
-| Name | Emoji | Description | Format | Section |
-| --- | --- | --- | --- | --- |
-| Announcements | 📣 | | Announcement | None |
-| General | 💬 | | Open-ended discussion | None |
-| Questions | ❔ | | Question / Answer | None |
-| Poll | 🗳️ | | Poll | None |
-
-### [GitHub Discussion Category Form](https://docs.github.com/discussions/managing-discussions-for-your-community/creating-discussion-category-forms)
-
-### GitHub Actions
-
-- **CI (`build.yml`, `check.yml`, `hestia-gc.yml`)**: Nix build, flake checks, and cache GC via [Malix-Labs/CIX](https://github.com/Malix-Labs/CIX)
-- **Template Sync (`remplate.yml`)**: Daily upstream template sync via [Malix-Labs/remplate](https://github.com/Malix-Labs/remplate)
-
-Planned:
-
-- On issue create:
-	- [ ] [Create a branch named as the issue ID and link it to the created issue](https://docs.github.com/issues/tracking-your-work-with-issues/creating-a-branch-for-an-issue)
-		- On first commit push to this branch:
-			- [ ] Create a [draft pull request](https://docs.github.com/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request#marking-a-pull-request-as-ready-for-review) to the [parent issue](https://docs.github.com/issues/managing-your-tasks-with-tasklists/about-tasklists#about-tasklists-and-issue-hierarchy:~:text=You%20can%20create-,parent,-and%20child%20relationships) if any, else `main`
-- On push to `main`:
-	- [ ] Create a [draft release](https://docs.github.com/repositories/releasing-projects-on-github/managing-releases-in-a-repository#:~:text=release%20later%2C%20click-,Save%20draft,-.%20You%20can%20then) with a tag annotated with the latest semver tag incremented by one patch
-
-### GitHub Files
-
-Fully featured with GitHub community health and configuration files (account/org-wide defaults can be hosted in a `.github` repository such as [Malix-Labs/.github](https://github.com/Malix-Labs/.github)).
-
-### GitHub Settings
-
-Managed declaratively via [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra) (non-default settings applied on top of GitHub's defaults):
-
-- **Features**: Discussions enabled, Wiki disabled
-- **Pull Requests**: Merge commit title `PR_TITLE` with blank body, auto-merge enabled, always suggest updating PR branches, automatically delete head branches
-- **Security**: Vulnerability alerts (Dependabot alerts) enabled
+GNU Lesser General Public License v3.0 or later ([LGPL-3.0-or-later](../LICENSE.md)).

@@ -1,8 +1,4 @@
-# Nix
+# Flake locks inside subdirectories (dynamic relative resolution to root)
+systems/**/flake.lock
 result
 result-*
-
-# Local Tooling
-.direnv/
-.envrc.local
-.pre-commit-config.yaml
