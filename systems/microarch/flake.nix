@@ -1,7 +1,7 @@
 {
   inputs.root.url = "path:../..";
   outputs =
-    { self, root }:
+    { root, ... }:
     let
       catalog = import ./default.nix { inherit (root) lib; };
     in

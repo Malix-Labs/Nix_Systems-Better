@@ -37,22 +37,22 @@ inputs.systems.url = "github:Malix-Labs/nix_systems-better?dir=systems/x86_64-li
 
 ```nix
 {
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    systems.url = "github:Malix-Labs/nix_systems-better";
-  };
+	inputs = {
+		nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+		flake-parts.url = "github:hercules-ci/flake-parts";
+		systems.url = "github:Malix-Labs/nix_systems-better";
+	};
 
-  outputs = inputs@{ flake-parts, systems, ... }:
-    flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [
-        # Choose any provided module: default, tier1, tier2, tier3, linux, darwin, microarch
-        systems.flakeModules.microarch
-      ];
-      perSystem = { config, self', inputs', pkgs, system, ... }: {
-        # Evaluates across: [ "x86_64-v1-linux" "x86_64-v2-linux" "x86_64-v3-linux" "x86_64-v4-linux" ]
-      };
-    };
+	outputs = inputs@{ flake-parts, systems, ... }:
+		flake-parts.lib.mkFlake { inherit inputs; } {
+			imports = [
+				# Choose any provided module: default, tier1, tier2, tier3, linux, darwin, microarch
+				systems.flakeModules.microarch
+			];
+			perSystem = { config, self', inputs', pkgs, system, ... }: {
+				# Evaluates across: [ "x86_64-v1-linux" "x86_64-v2-linux" "x86_64-v3-linux" "x86_64-v4-linux" ]
+			};
+		};
 }
 ```
 
@@ -62,7 +62,7 @@ Import `default.nix` with `{ lib }` from your `nixpkgs`:
 
 ```nix
 let
-  systemsBetter = import nix_systems-better { inherit (pkgs) lib; };
+	systemsBetter = import nix_systems-better { inherit (pkgs) lib; };
 in
 systemsBetter.microarch.v3
 # => [ "x86_64-v3-linux" ]

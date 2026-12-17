@@ -1,6 +1,6 @@
 { lib }:
 let
-  inherit (lib.systems) doubles flakeExposed;
+  inherit (lib.systems) flakeExposed;
   tier1 = import ../1 { inherit lib; };
   tier2 = import ../2 { inherit lib; };
 in
