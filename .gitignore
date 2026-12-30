@@ -2,3 +2,6 @@
 systems/**/flake.lock
 result
 result-*
+.direnv/
+.envrc.local
+.pre-commit-config.yaml
